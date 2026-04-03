@@ -7,3 +7,6 @@ dist/
 .ruff_cache/
 .env
 *.log
+
+# local tooling
+.omc/
