@@ -82,3 +82,40 @@
   - subscription id 없을 때 채널 id로 재조회
   - delete 404 시 최신 subscription id 재조회 후 재시도
   - 성공 처리 시 snapshot 즉시 제거로 UI stale 방지
+
+## 2026-04-03 (세션 메모리)
+- 채널 조회 모델 확장
+  - 전체 조회 API 추가/사용 고도화: `GET /children/{child_id}/all-channels`
+  - 응답 필드 확장: `current_subscribed`, `created_at`, `views`, `country`, `kids`
+- 메타데이터 enrichment 추가
+  - YouTube Channels API(`part=snippet,statistics,status`)로 채널 메타 수집
+  - 배치 처리(최대 50개/chunk) 및 TTL 기반 갱신(`CHANNEL_META_TTL_HOURS`)
+  - DB 저장 필드: `channels.view_count/country/kids/meta_fetched_at`
+- 핵심 버그 수정(메타 비노출 원인)
+  - 증상: `all-channels?include_meta=true` 시 500
+  - 원인: `view_count` integer overflow
+  - 조치:
+    - ORM `view_count`를 `BigInteger`로 명시
+    - DB 컬럼을 `BIGINT`로 보정(`ALTER COLUMN ... TYPE BIGINT`)
+- 동기화 상한 재조정
+  - `GET /channels`의 `max_channels` 기본/최대를 `100 -> 300`으로 상향
+  - FE와 맞춰 `현재 구독` 수치 괴리 완화
+- 정책/구독 정합성 흐름 정리
+  - block+unsubscribe 성공 시 snapshot 제거
+  - 이후 `force_sync`와 정책 목록 재조회로 화면 정합성 유지
+- 로컬 산출물 정리
+  - `.omc/` 경로 git 추적 제외(.gitignore)
+  - 기존 추적된 `.omc` 세션 파일 제거
+
+### 엔지니어링 메모
+- `Activity.subscription_added`의 `occurred_at`은 현재 `감지 시각`이다.
+- YouTube `snippet.publishedAt`는 현재 구독일(`child_channels.subscribed_at`)로 저장하지만,
+  Activity 이벤트 시간과는 분리되어 있다.
+- 따라서 "실제 구독 시각"을 Activity에 표시하려면 모델/응답 스키마 분리 설계가 필요하다.
+
+### 일반화 원칙 메모
+- 하드코딩 룰(키워드 매핑 등)만으로 문제를 닫지 않는다.
+- 우선순위:
+  1. API가 제공하는 공식 메타 필드 활용
+  2. 정규화된 DB 스키마/버전 가능한 정책 테이블 활용
+  3. 룰 기반은 fallback으로 두고 지속적으로 교체 가능한 구조 유지
