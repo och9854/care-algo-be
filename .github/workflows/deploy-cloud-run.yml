@@ -22,6 +22,10 @@ jobs:
       GAR_REPOSITORY: ${{ secrets.GAR_REPOSITORY }}
       CLOUD_RUN_SERVICE: ${{ secrets.CLOUD_RUN_SERVICE }}
       BACKEND_ENV_VARS: ${{ secrets.BACKEND_ENV_VARS }}
+      CLOUD_RUN_MIN_INSTANCES: ${{ secrets.CLOUD_RUN_MIN_INSTANCES }}
+      CLOUD_RUN_MAX_INSTANCES: ${{ secrets.CLOUD_RUN_MAX_INSTANCES }}
+      CLOUD_RUN_CPU: ${{ secrets.CLOUD_RUN_CPU }}
+      CLOUD_RUN_MEMORY: ${{ secrets.CLOUD_RUN_MEMORY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,6 +55,10 @@ jobs:
           if [ -n "${BACKEND_ENV_VARS}" ]; then
             ENV_FLAGS="--set-env-vars=${BACKEND_ENV_VARS}"
           fi
+          MIN_INSTANCES="${CLOUD_RUN_MIN_INSTANCES:-0}"
+          MAX_INSTANCES="${CLOUD_RUN_MAX_INSTANCES:-1}"
+          CPU="${CLOUD_RUN_CPU:-1}"
+          MEMORY="${CLOUD_RUN_MEMORY:-512Mi}"
           gcloud run deploy "${CLOUD_RUN_SERVICE}" \
             --image "${IMAGE_URI}" \
             --region "${GCP_REGION}" \
@@ -58,4 +66,9 @@ jobs:
             --platform managed \
             --allow-unauthenticated \
             --port 8080 \
+            --cpu "${CPU}" \
+            --memory "${MEMORY}" \
+            --min-instances "${MIN_INSTANCES}" \
+            --max-instances "${MAX_INSTANCES}" \
+            --cpu-throttling \
             ${ENV_FLAGS}
