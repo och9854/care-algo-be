@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     DATABASE_URL: str
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
+    CORS_ALLOW_ORIGIN_REGEX: str = r"https://.*\.vercel\.app"
 
     # Clerk JWT verification
     CLERK_JWKS_URL: str = ""
