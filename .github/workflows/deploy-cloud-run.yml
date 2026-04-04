@@ -11,7 +11,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ secrets.GCP_PROJECT_ID != '' && secrets.GCP_REGION != '' && secrets.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && secrets.GCP_SERVICE_ACCOUNT != '' && secrets.GAR_REPOSITORY != '' && secrets.CLOUD_RUN_SERVICE != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -29,6 +28,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate required secrets
+        run: |
+          test -n "${GCP_PROJECT_ID}" || (echo "Missing GCP_PROJECT_ID" && exit 1)
+          test -n "${GCP_REGION}" || (echo "Missing GCP_REGION" && exit 1)
+          test -n "${GAR_REPOSITORY}" || (echo "Missing GAR_REPOSITORY" && exit 1)
+          test -n "${CLOUD_RUN_SERVICE}" || (echo "Missing CLOUD_RUN_SERVICE" && exit 1)
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
